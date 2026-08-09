@@ -84,7 +84,7 @@ public class DestructuringPolicy : IDestructuringPolicy
 
 		foreach (var entry in list.Entries)
 		{
-			if (index ++ != entry.Index)
+			if (index++ != entry.Index)
 			{
 				return new StructureValue(EnumerateEntries(true));
 			}
