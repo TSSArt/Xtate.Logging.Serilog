@@ -120,9 +120,8 @@ public class SerilogCoverageTest
 
 		var properties = sink.Events.Single().Properties;
 		Assert.IsInstanceOfType<SequenceValue>(properties["Sequence"]);
-		Assert.IsInstanceOfType<StructureValue>(properties["Sparse"]);
+		Assert.HasCount(expected: 3, Assert.IsInstanceOfType<SequenceValue>(properties["Sparse"]).Elements);
 		Assert.IsInstanceOfType<StructureValue>(properties["Named"]);
-		StringAssert.Contains(properties["Sparse"].ToString(), substring: ":(index)");
 		StringAssert.Contains(properties["Metadata"].ToString(), substring: ":(meta)");
 		StringAssert.Contains(properties["Metadata"].ToString(), substring: "(meta)");
 		Assert.AreEqual(expected: "\"state\"", properties["Identifier"].ToString());

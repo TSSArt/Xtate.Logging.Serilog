@@ -80,26 +80,16 @@ public class DestructuringPolicy : IDestructuringPolicy
 
 	private static LogEventPropertyValue GetLogEventPropertyValue(DataModelList list)
 	{
-		var index = 0;
-
-		foreach (var entry in list.Entries)
-		{
-			if (index++ != entry.Index)
-			{
-				return new StructureValue(EnumerateEntries(true));
-			}
-		}
-
 		if (list.GetMetadata() is not null)
 		{
-			return new StructureValue(EnumerateEntries(false));
+			return new StructureValue(EnumerateEntries());
 		}
 
 		foreach (var entry in list.Entries)
 		{
 			if (entry.Key is not null || entry.Metadata is not null)
 			{
-				return new StructureValue(EnumerateEntries(false));
+				return new StructureValue(EnumerateEntries());
 			}
 		}
 
@@ -110,18 +100,13 @@ public class DestructuringPolicy : IDestructuringPolicy
 
 		return new SequenceValue(EnumerateValues());
 
-		IEnumerable<LogEventProperty> EnumerateEntries(bool showIndex)
+		IEnumerable<LogEventProperty> EnumerateEntries()
 		{
 			foreach (var entry in list.Entries)
 			{
 				var name = GetName(entry.Key);
 
 				yield return new LogEventProperty(name, GetLogEventPropertyValue(entry.Value));
-
-				if (showIndex)
-				{
-					yield return new LogEventProperty(name + @":(index)", new ScalarValue(entry.Index));
-				}
 
 				if (entry.Metadata is { } entryMetadata)
 				{
