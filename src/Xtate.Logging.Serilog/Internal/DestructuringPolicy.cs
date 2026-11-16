@@ -31,6 +31,11 @@ public class DestructuringPolicy : IDestructuringPolicy
 	{
 		switch (value)
 		{
+			case DataModelValue dataModelValue:
+				result = GetLogEventPropertyValue(dataModelValue);
+
+				return true;
+
 			case DataModelList list:
 				result = GetLogEventPropertyValue(list);
 
