@@ -36,8 +36,7 @@ public class SerilogTest
 		var services = new ServiceCollection();
 		services.Configure<SerilogLoggingOptions>(options => options
 															 .MinimumLevel.Verbose()
-															 .WriteTo.Console()
-															 .WriteTo.Seq("http://127.0.0.1:5341"));
+															 .WriteTo.Console());
 		services.AddModule<StateMachineInterpreterModule>();
 		services.AddModule<SerilogLoggingModule>();
 		services.AddShared<IStateMachine>(
