@@ -15,8 +15,11 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Collections.Concurrent;
+using Serilog;
 using Serilog.Core;
 using Serilog.Events;
+using Serilog.Parsing;
 using Xtate.IoC.Options;
 using Xtate.Logging.Provider;
 
@@ -26,6 +29,8 @@ namespace Xtate.Logging.Serilog.Services;
 public class SerilogLogWriter(IOptions<SerilogLoggingOptions> options) : ILogProvider, IDisposable
 {
 	private readonly Logger _logger = options.Value.CreateLogger();
+
+	private readonly ConcurrentDictionary<Type, global::Serilog.ILogger> _sourceLoggers = new();
 
 #region Interface IDisposable
 
@@ -39,7 +44,7 @@ public class SerilogLogWriter(IOptions<SerilogLoggingOptions> options) : ILogPro
 
 #region Interface ILogProvider
 
-	public bool IsEnabled(Type source, Level level) => _logger.IsEnabled(GetLogEventLevel(level));
+	public bool IsEnabled(Type source, Level level) => GetSourceLogger(source).IsEnabled(GetLogEventLevel(level));
 
 	public ValueTask Write(Type source,
 						   Level level,
@@ -66,16 +71,20 @@ public class SerilogLogWriter(IOptions<SerilogLoggingOptions> options) : ILogPro
 			}
 		}
 
-		var logger = _logger.ForContext(source);
+		var logger = GetSourceLogger(source);
 
 		if (prms is not null)
 		{
 			logger = logger.ForContext(new ParametersLogEventEnricher(prms));
 		}
 
-#pragma warning disable CA2254
-		logger.Write(GetLogEventLevel(level), exception, message ?? string.Empty);
-#pragma warning restore CA2254
+		// The message is finished text, not a template: braces in it are no placeholders.
+		var text = message ?? string.Empty;
+		var template = new MessageTemplate(text, [new TextToken(text)]);
+		var eventIdProperty = new LogEventProperty(name: @"EventId", new ScalarValue(eventId));
+		var levelProperty = new LogEventProperty(name: @"XtateLevel", new ScalarValue(level.ToString()));
+
+		logger.Write(new LogEvent(DateTimeOffset.Now, GetLogEventLevel(level), exception, template, [eventIdProperty, levelProperty]));
 
 		return default;
 	}
@@ -90,6 +99,11 @@ public class SerilogLogWriter(IOptions<SerilogLoggingOptions> options) : ILogPro
 		}
 	}
 
+	// Serilog applies MinimumLevel.Override to the logger of a source only.
+	private global::Serilog.ILogger GetSourceLogger(Type source) => _sourceLoggers.GetOrAdd(source, _logger.ForContext);
+
+	// Serilog has no level for Trace, so it is written as Debug; the property XtateLevel keeps the two apart. Verbose stays
+	// separate, because it contains event data.
 	private static LogEventLevel GetLogEventLevel(Level level) =>
 		level switch
 		{

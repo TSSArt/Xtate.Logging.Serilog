@@ -80,6 +80,32 @@ public class SerilogCoverageTest
 	}
 
 	[TestMethod]
+	public async Task WriterKeepsEventIdLevelAndTheTextAsItIs()
+	{
+		var sink = new CollectingSink();
+		using var writer = CreateWriter(sink);
+
+		await writer.Write(typeof(SerilogCoverageTest), Level.Trace, eventId: 7, message: "state {Id} and {{braces}}", [new LoggingParameter(name: "Id", value: 1)]);
+
+		var logEvent = sink.Events.Single();
+		Assert.AreEqual(expected: "state {Id} and {{braces}}", logEvent.RenderMessage());
+		Assert.AreEqual(expected: "7", logEvent.Properties["EventId"].ToString());
+		Assert.AreEqual(expected: "\"Trace\"", logEvent.Properties["XtateLevel"].ToString());
+		Assert.AreEqual($"\"{typeof(SerilogCoverageTest).FullName}\"", logEvent.Properties["SourceContext"].ToString());
+	}
+
+	[TestMethod]
+	public void WriterUsesTheLevelSetForTheSource()
+	{
+		var options = new SerilogLoggingOptions();
+		options.MinimumLevel.Warning().MinimumLevel.Override(typeof(SerilogCoverageTest).FullName!, LogEventLevel.Debug);
+		using var writer = new SerilogLogWriter(Mock.Of<IOptions<SerilogLoggingOptions>>(item => item.Value == options));
+
+		Assert.IsTrue(writer.IsEnabled(typeof(SerilogCoverageTest), Level.Debug));
+		Assert.IsFalse(writer.IsEnabled(typeof(string), Level.Info));
+	}
+
+	[TestMethod]
 	public async Task WriterDestructuresDataModelAndStateMachineValueShapes()
 	{
 		var sink = new CollectingSink();

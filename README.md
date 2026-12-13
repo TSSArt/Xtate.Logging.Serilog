@@ -69,6 +69,10 @@ dotnet test Xtate.Logging.Serilog.sln
 | `.github/workflows` | Security analysis and publishing workflows |
 | `.agents` | Repository guide for maintainers and coding agents |
 
+## Event ids
+
+The log records of this project use the event ids 32000–32999. The project writes no records of its own yet. It writes the id of every record it passes on to Serilog as the property `EventId`.
+
 ## Contributing
 
 Contributions are welcome. Read the [repository guide](.agents/AGENTS.md), follow `.editorconfig`, and add tests for level mapping, structured values, exceptions, configuration, or disposal changes.
