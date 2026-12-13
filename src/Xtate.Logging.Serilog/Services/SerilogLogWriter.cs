@@ -16,7 +16,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using System.Collections.Concurrent;
-using Serilog;
 using Serilog.Core;
 using Serilog.Events;
 using Serilog.Parsing;

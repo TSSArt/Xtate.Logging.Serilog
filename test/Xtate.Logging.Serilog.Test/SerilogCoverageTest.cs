@@ -18,6 +18,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -102,7 +103,7 @@ public class SerilogCoverageTest
 		var sink = new CollectingSink();
 		using var writer = CreateWriter(sink);
 
-		await writer.Write(typeof(SerilogCoverageTest), Level.Info, eventId: 7, message: "text", [new LoggingParameter(name: "remoteAddress", System.Net.IPAddress.Parse(address))]);
+		await writer.Write(typeof(SerilogCoverageTest), Level.Info, eventId: 7, message: "text", [new LoggingParameter(name: "remoteAddress", IPAddress.Parse(address))]);
 
 		Assert.AreEqual($"\"{address}\"", sink.Events.Single().Properties["remoteAddress"].ToString());
 	}
