@@ -16,6 +16,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using System.Diagnostics.CodeAnalysis;
+using System.Net;
 using Serilog.Core;
 using Serilog.Events;
 using Xtate.DataTypes;
@@ -58,6 +59,11 @@ public class DestructuringPolicy : IDestructuringPolicy
 
 			case EventDescriptor eventDescriptor:
 				result = new ScalarValue(eventDescriptor.ToString());
+
+				return true;
+
+			case IPAddress address:
+				result = new ScalarValue(address.ToString());
 
 				return true;
 

@@ -95,6 +95,19 @@ public class SerilogCoverageTest
 	}
 
 	[TestMethod]
+	[DataRow("192.0.2.7")]
+	[DataRow("2001:db8::7")]
+	public async Task WriterWritesAnIpAddressAsItsText(string address)
+	{
+		var sink = new CollectingSink();
+		using var writer = CreateWriter(sink);
+
+		await writer.Write(typeof(SerilogCoverageTest), Level.Info, eventId: 7, message: "text", [new LoggingParameter(name: "remoteAddress", System.Net.IPAddress.Parse(address))]);
+
+		Assert.AreEqual($"\"{address}\"", sink.Events.Single().Properties["remoteAddress"].ToString());
+	}
+
+	[TestMethod]
 	public void WriterUsesTheLevelSetForTheSource()
 	{
 		var options = new SerilogLoggingOptions();
