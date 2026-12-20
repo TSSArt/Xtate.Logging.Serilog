@@ -17,6 +17,7 @@
 
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using Serilog;
 using Xtate.Interpreter;
 using Xtate.Interpreter.DependencyInjection;
@@ -38,6 +39,7 @@ public class SerilogTest
 															 .MinimumLevel.Verbose()
 															 .WriteTo.Console());
 		services.AddModule<StateMachineInterpreterModule>();
+		services.AddConstant(Mock.Of<IStateMachineSessionId>(static id => id.SessionId == SessionId.FromString("test-session")));
 		services.AddModule<SerilogLoggingModule>();
 		services.AddShared<IStateMachine>(
 			SharedWithin.Container, _ => new StateMachineEntity
