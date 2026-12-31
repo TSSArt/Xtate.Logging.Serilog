@@ -27,6 +27,7 @@ using Serilog.Events;
 using Xtate.DataTypes;
 using Xtate.IoC.Options;
 using Xtate.Logging.Provider;
+using Xtate.Logging.Serilog.Internal;
 using Xtate.Logging.Serilog.Services;
 using Xtate.StateMachine;
 
@@ -106,6 +107,18 @@ public class SerilogCoverageTest
 		await writer.Write(typeof(SerilogCoverageTest), Level.Info, eventId: 7, message: "text", [new LoggingParameter(name: "remoteAddress", IPAddress.Parse(address))]);
 
 		Assert.AreEqual($"\"{address}\"", sink.Events.Single().Properties["remoteAddress"].ToString());
+	}
+
+	[TestMethod]
+	public void DestructuringOfAListThatContainsItselfEnds()
+	{
+		var list = new DataModelList { 1 };
+		list.Add(list);
+
+		list.Add(new DataModelList { { "parent", list } });
+
+		Assert.IsTrue(new DestructuringPolicy().TryDestructure((DataModelValue)list, Mock.Of<ILogEventPropertyValueFactory>(), out var result));
+		Assert.AreEqual(expected: "[1, \"...\", { parent: \"...\" }]", result.ToString());
 	}
 
 	[TestMethod]

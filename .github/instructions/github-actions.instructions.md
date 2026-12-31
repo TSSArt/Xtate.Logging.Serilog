@@ -8,7 +8,6 @@ applyTo: ".github/workflows/**/*.{yml,yaml}"
 
 - Keep `publish.yml` tag/manual publishing, Windows legacy-framework tests, package creation, and feed publishing behavior.
 - Keep `codeql.yml` security analysis for pushes, pull requests, schedule, and manual runs.
-- Keep `publish-dependencies.yml` registry-package dispatch behavior.
 - Preserve restore, build, test, and pack ordering and the existing `--no-restore` / `--no-build` chaining.
 
 ## Security and compatibility

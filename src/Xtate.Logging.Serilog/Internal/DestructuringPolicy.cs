@@ -15,6 +15,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using Serilog.Core;
@@ -26,6 +27,10 @@ namespace Xtate.Logging.Serilog.Internal;
 
 public class DestructuringPolicy : IDestructuringPolicy
 {
+	private const int MaxDepth = 64;
+
+	private static readonly ScalarValue RepeatedList = new(@"...");
+
 #region Interface IDestructuringPolicy
 
 	public bool TryDestructure(object value, ILogEventPropertyValueFactory propertyValueFactory, [NotNullWhen(true)] out LogEventPropertyValue? result)
@@ -33,17 +38,17 @@ public class DestructuringPolicy : IDestructuringPolicy
 		switch (value)
 		{
 			case DataModelValue dataModelValue:
-				result = GetLogEventPropertyValue(dataModelValue);
+				result = GetLogEventPropertyValue(dataModelValue, []);
 
 				return true;
 
 			case DataModelList list:
-				result = GetLogEventPropertyValue(list);
+				result = GetLogEventPropertyValue(list, []);
 
 				return true;
 
 			case ILazyValue lazyValue:
-				result = GetLogEventPropertyValue(lazyValue.Value);
+				result = GetLogEventPropertyValue(lazyValue.Value, []);
 
 				return true;
 
@@ -76,7 +81,7 @@ public class DestructuringPolicy : IDestructuringPolicy
 
 #endregion
 
-	private static LogEventPropertyValue GetLogEventPropertyValue(in DataModelValue value) =>
+	private static LogEventPropertyValue GetLogEventPropertyValue(in DataModelValue value, HashSet<DataModelList> path) =>
 		value.Type switch
 		{
 			DataModelValueType.Undefined => new ScalarValue(value.ToObject()),
@@ -85,11 +90,28 @@ public class DestructuringPolicy : IDestructuringPolicy
 			DataModelValueType.Number    => new ScalarValue(value.ToObject()),
 			DataModelValueType.DateTime  => new ScalarValue(value.ToObject()),
 			DataModelValueType.Boolean   => new ScalarValue(value.ToObject()),
-			DataModelValueType.List      => GetLogEventPropertyValue(value.AsList()),
+			DataModelValueType.List      => GetLogEventPropertyValue(value.AsList(), path),
 			_                            => throw new InvalidOperationException()
 		};
 
-	private static LogEventPropertyValue GetLogEventPropertyValue(DataModelList list)
+	/// <summary>A list inside of itself, and one nested too deep, is replaced: following it would overflow the stack.</summary>
+	/// <param name="path">The lists that are being read: those around this one.</param>
+	private static LogEventPropertyValue GetLogEventPropertyValue(DataModelList list, HashSet<DataModelList> path)
+	{
+		if (path.Count == MaxDepth || !path.Add(list))
+		{
+			return RepeatedList;
+		}
+
+		// The constructors of the Serilog values read their items at once, so the list is on the path while its items are read.
+		var result = GetContent(list, path);
+
+		path.Remove(list);
+
+		return result;
+	}
+
+	private static LogEventPropertyValue GetContent(DataModelList list, HashSet<DataModelList> path)
 	{
 		if (list.GetMetadata() is not null)
 		{
@@ -117,17 +139,17 @@ public class DestructuringPolicy : IDestructuringPolicy
 			{
 				var name = GetName(entry.Key);
 
-				yield return new LogEventProperty(name, GetLogEventPropertyValue(entry.Value));
+				yield return new LogEventProperty(name, GetLogEventPropertyValue(entry.Value, path));
 
 				if (entry.Metadata is { } entryMetadata)
 				{
-					yield return new LogEventProperty(name + @":(meta)", GetLogEventPropertyValue(entryMetadata));
+					yield return new LogEventProperty(name + @":(meta)", GetLogEventPropertyValue(entryMetadata, path));
 				}
 			}
 
 			if (list.GetMetadata() is { } metadata)
 			{
-				yield return new LogEventProperty(name: @"(meta)", GetLogEventPropertyValue(metadata));
+				yield return new LogEventProperty(name: @"(meta)", GetLogEventPropertyValue(metadata, path));
 			}
 		}
 
@@ -135,7 +157,7 @@ public class DestructuringPolicy : IDestructuringPolicy
 		{
 			foreach (var value in list.Values)
 			{
-				yield return GetLogEventPropertyValue(value);
+				yield return GetLogEventPropertyValue(value, path);
 			}
 		}
 	}
